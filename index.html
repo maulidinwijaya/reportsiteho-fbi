@@ -1290,31 +1290,22 @@ function exportPPT() {
       var slides = [];
       var imgCounter = 1;
 
-      /* ========== SLIDE 1: COVER ========== */
-      slides.push({ bg:'0a1628', els:[
-        { x:0, y:0,    w:13.33, h:0.12, text:'', fill:'d4a017' },
-        { x:0, y:7.38, w:13.33, h:0.12, text:'', fill:'d4a017' },
-        { x:0.5, y:2.0, w:12.33, h:0.85, text:'LAPORAN SITE HANDOVER', sz:30, bold:true, color:'FFFFFF', align:'ctr' },
-        { x:0.5, y:2.95, w:12.33, h:0.55, text:proyek, sz:18, bold:true, color:'d4a017', align:'ctr' },
-        { x:0.5, y:3.55, w:12.33, h:0.38, text:lokasi, sz:13, color:'7bafd4', align:'ctr' },
-        { x:4.2, y:4.2,  w:4.93, h:0.07, text:'', fill:'d4a017' },
-        { x:0, y:4.4,  w:13.33, h:0.38, text:'PT. Foods Beverages Indonesia', sz:11, color:'4a6080', align:'ctr' },
-        { x:0, y:4.82, w:13.33, h:0.35, text:'Site HO: ' + tglHO, sz:10, color:'7bafd4', align:'ctr' },
-        { x:0, y:6.2,  w:13.33, h:0.48, text:'Report by: ' + smName, sz:15, bold:true, color:'d4a017', align:'ctr' }
-      ]});
-
-      /* ========== SLIDE 2: RANGKUMAN PROYEK (1 halaman penuh, 3 kolom) ========== */
+      /* ========== SLIDE 1: RANGKUMAN PROYEK — header gabungan cover ========== */
       var sEls = [];
 
-      // — Header bar —
-      sEls.push({ x:0, y:0, w:13.33, h:0.5,  text:'', fill:'0f2340' });
-      sEls.push({ x:0, y:0.49, w:13.33, h:0.06, text:'', fill:'d4a017' });
-      sEls.push({ x:0.2, y:0.06, w:9.0, h:0.4, text:'RANGKUMAN PROYEK', sz:14, bold:true, color:'FFFFFF', align:'l' });
-      sEls.push({ x:10.0,y:0.06, w:3.1, h:0.4, text:'by: '+smName, sz:8, color:'d4a017', align:'r' });
+      // — Header bar (gabungan info cover + judul) —
+      sEls.push({ x:0, y:0,    w:13.33, h:0.65, text:'', fill:'0f2340' });
+      sEls.push({ x:0, y:0.64, w:13.33, h:0.07, text:'', fill:'d4a017' });
+      // Kiri: judul + proyek
+      sEls.push({ x:0.25, y:0.04, w:7.5, h:0.3,  text:'LAPORAN SITE HANDOVER  —  RANGKUMAN PROYEK', sz:11, bold:true, color:'FFFFFF', align:'l' });
+      sEls.push({ x:0.25, y:0.34, w:7.5, h:0.28, text:proyek + (lokasi ? '  |  ' + lokasi : ''), sz:9, color:'d4a017', align:'l' });
+      // Kanan: tanggal + SM
+      sEls.push({ x:8.5, y:0.04, w:4.6, h:0.28, text:'Site HO: ' + tglHO, sz:9, color:'7bafd4', align:'r' });
+      sEls.push({ x:8.5, y:0.34, w:4.6, h:0.28, text:'Report by: ' + smName, sz:9, bold:true, color:'d4a017', align:'r' });
 
       // Column dividers
-      sEls.push({ x:4.5,  y:0.62, w:0.03, h:6.78, text:'', fill:'1e3450' });
-      sEls.push({ x:9.0,  y:0.62, w:0.03, h:6.78, text:'', fill:'1e3450' });
+      sEls.push({ x:4.5, y:0.75, w:0.03, h:6.65, text:'', fill:'1e3450' });
+      sEls.push({ x:9.0, y:0.75, w:0.03, h:6.65, text:'', fill:'1e3450' });
 
       /* --- helpers --- */
       var RS = 0.275; // row step
@@ -1335,7 +1326,7 @@ function exportPPT() {
       }
 
       /* === COL 1 (x=0.2): Identitas + Administrasi === */
-      var x1 = 0.2, y1 = 0.64;
+      var x1 = 0.2, y1 = 0.78;
       y1 = secHdr(x1, y1, CW, 'IDENTITAS PROYEK', '1a3a5a');
       y1 = dataRow(x1, y1, 'Proyek', proyek);
       y1 = dataRow(x1, y1, 'Lokasi', lokasi);
@@ -1356,7 +1347,7 @@ function exportPPT() {
       if (g('catatanAdmin')) y1 = dataRow(x1, y1, 'Catatan', g('catatanAdmin'));
 
       /* === COL 2 (x=4.56): Tes Mal + Teknis Singkat === */
-      var x2 = 4.56, y2 = 0.64;
+      var x2 = 4.56, y2 = 0.78;
       y2 = secHdr(x2, y2, CW, 'TES MAL', '1a3a5a');
       y2 = dataRow(x2, y2, 'Tes Rendam (WP)', (tv('tesRendam')||'-') + (g('tesRendamDurasi') ? ' / '+g('tesRendamDurasi') : ''));
       y2 = dataRow(x2, y2, 'Tes Beban', (tv('tesBeban')||'-') + (g('tesBebanDurasi') ? ' / '+g('tesBebanDurasi') : ''));
@@ -1378,7 +1369,7 @@ function exportPPT() {
       y2 = dataRow(x2, y2, 'HVAC/AC', tv('acBy') ? tv('acBy')+(g('acKapasitas')?' '+g('acKapasitas'):'') : '-');
 
       /* === COL 3 (x=9.06): Temuan + Action + Catatan === */
-      var x3 = 9.06, y3 = 0.64;
+      var x3 = 9.06, y3 = 0.78;
       y3 = secHdr(x3, y3, CW+0.07, 'TEMUAN / DEFECT', '3a1a1a');
       if (temuan.length) {
         temuan.forEach(function(p, i) {
@@ -1970,8 +1961,13 @@ function renderHistori(data) {
     if (r['Smoke Detector']) mepBadges += '<span style="background:#1e2a3a;border:1px solid #2e4460;border-radius:4px;font-size:9px;padding:2px 5px;color:#7bafd4;margin-right:3px">👁 Smoke: ' + r['Smoke Detector'] + '</span>';
     if (r['Heat Detector'])  mepBadges += '<span style="background:#1e2a3a;border:1px solid #2e4460;border-radius:4px;font-size:9px;padding:2px 5px;color:#7bafd4">🌡 Heat: ' + r['Heat Detector'] + '</span>';
 
-    var temuan  = r['Temuan']      || '';
-    var action  = r['Next Action'] || '';
+    var temuan = r['Temuan'];
+    if (Array.isArray(temuan)) temuan = temuan.join(' | ');
+    else temuan = String(temuan || '');
+
+    var action = r['Next Action'];
+    if (Array.isArray(action)) action = action.join(' | ');
+    else action = String(action || '');
 
     html +=
       '<div style="background:#0f1e30;border:1px solid #1e3450;border-radius:10px;padding:14px;margin-bottom:10px;position:relative">' +
