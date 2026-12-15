@@ -74,6 +74,8 @@ textarea{resize:vertical;line-height:1.6}
 .photo-slot-overlay button{background:#d4a017;border:none;color:#0a1628;font-size:10px;font-weight:700;padding:5px 10px;border-radius:5px;cursor:pointer;font-family:'Plus Jakarta Sans',sans-serif}
 .photo-slot-overlay .del-btn{background:#dc2626;color:white}
 .photo-slot input[type=file]{display:none}
+.photo-actions{display:flex;gap:5px;margin-top:5px}.photo-actions button{flex:1;background:#d4a017;border:none;color:#0a1628;font-size:10px;font-weight:700;padding:7px 4px;border-radius:5px;cursor:pointer;font-family:inherit}.photo-actions .del-btn{background:#dc2626;color:#fff}
+
 .photo-slot-caption{font-size:9px;color:#7bafd4;text-align:center;margin-top:5px;padding:0 2px;line-height:1.3}
 .photo-count-badge{font-size:10px;color:#d4a017;font-weight:700;margin-bottom:8px}
 </style>
@@ -1215,65 +1217,68 @@ function renderPhotoSlots() {
   if (!grid) return;
   grid.innerHTML = '';
   PHOTO_SLOTS.forEach(function(slot) {
+    var sid = slot.id;
+    var has = !!photoData[sid];
     var wrapper = document.createElement('div');
-    wrapper.style.cssText = 'display:flex;flex-direction:column;align-items:center';
+    wrapper.style.cssText = 'display:flex;flex-direction:column;align-items:stretch';
 
     var div = document.createElement('div');
-    div.className = 'photo-slot' + (photoData[slot.id] ? ' has-photo' : '');
-    div.id = 'slot_' + slot.id;
+    div.className = 'photo-slot' + (has ? ' has-photo' : '');
+    div.id = 'slot_' + sid;
 
-    if (photoData[slot.id]) {
+    if (has) {
       var img = document.createElement('img');
-      img.src = photoData[slot.id].dataURL;
+      img.alt = slot.label;
+      img.src = photoData[sid].dataURL;
       div.appendChild(img);
-
-      var overlay = document.createElement('div');
-      overlay.className = 'photo-slot-overlay';
-      var changeBtn = document.createElement('button');
-      changeBtn.textContent = '🔄 Ganti';
-      (function(sid) {
-        changeBtn.onclick = function(e) { e.stopPropagation(); triggerFileInput(sid); };
-      })(slot.id);
-      var delBtn = document.createElement('button');
-      delBtn.className = 'del-btn';
-      delBtn.textContent = '🗑 Hapus';
-      (function(sid) {
-        delBtn.onclick = function(e) { e.stopPropagation(); deletePhoto(sid); };
-      })(slot.id);
-      overlay.appendChild(changeBtn);
-      overlay.appendChild(delBtn);
-      div.appendChild(overlay);
     } else {
       var icon = document.createElement('div');
       icon.className = 'photo-slot-icon';
       icon.textContent = '📷';
       var lbl = document.createElement('div');
       lbl.className = 'photo-slot-label';
-      lbl.textContent = slot.label;
+      lbl.textContent = 'Tap untuk pilih foto';
       div.appendChild(icon);
       div.appendChild(lbl);
     }
+    // tap foto / slot kosong = buka pemilih foto (ganti foto jika sudah ada)
+    div.onclick = function() { triggerFileInput(sid); };
+    wrapper.appendChild(div);
 
+    // input file di LUAR slot supaya klik tidak saling memicu
     var inp = document.createElement('input');
     inp.type = 'file';
     inp.accept = 'image/*';
-    inp.id = 'fileinput_' + slot.id;
-    (function(sid) {
-      inp.onchange = function() { handlePhotoSelect(sid, this); };
-      div.onclick = function() { if (!photoData[sid]) triggerFileInput(sid); };
-    })(slot.id);
-    div.appendChild(inp);
-    wrapper.appendChild(div);
+    inp.id = 'fileinput_' + sid;
+    inp.style.display = 'none';
+    inp.onchange = function() { handlePhotoSelect(sid, this); };
+    wrapper.appendChild(inp);
 
     var cap = document.createElement('div');
     cap.className = 'photo-slot-caption';
-    cap.textContent = slot.label;
+    cap.textContent = slot.label + (has ? ' ✅' : '');
     wrapper.appendChild(cap);
+
+    if (has) {
+      var acts = document.createElement('div');
+      acts.className = 'photo-actions';
+      var changeBtn = document.createElement('button');
+      changeBtn.type = 'button';
+      changeBtn.textContent = '🔄 Ganti';
+      changeBtn.onclick = function() { triggerFileInput(sid); };
+      var delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'del-btn';
+      delBtn.textContent = '🗑 Hapus';
+      delBtn.onclick = function() { deletePhoto(sid); };
+      acts.appendChild(changeBtn);
+      acts.appendChild(delBtn);
+      wrapper.appendChild(acts);
+    }
 
     grid.appendChild(wrapper);
   });
 
-  // update count badge
   var count = Object.keys(photoData).length;
   var badge = document.getElementById('photo-count-label');
   if (badge) badge.textContent = count + ' foto dipilih';
@@ -1281,18 +1286,42 @@ function renderPhotoSlots() {
 
 function triggerFileInput(sid) {
   var inp = document.getElementById('fileinput_' + sid);
-  if (inp) inp.click();
+  if (inp) { inp.value = ''; inp.click(); }
+}
+
+// Kompres foto (maks 1280px, JPEG 0.8) supaya preview tampil & ringan di HP
+function compressImage(file, cb, errCb) {
+  var url = URL.createObjectURL(file);
+  var im = new Image();
+  im.onload = function() {
+    var max = 1280, w = im.naturalWidth, h = im.naturalHeight;
+    var r = Math.min(1, max / Math.max(w, h));
+    var c = document.createElement('canvas');
+    c.width = Math.round(w * r); c.height = Math.round(h * r);
+    c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+    var out = c.toDataURL('image/jpeg', 0.8);
+    URL.revokeObjectURL(url);
+    cb(out);
+  };
+  im.onerror = function() { URL.revokeObjectURL(url); errCb(); };
+  im.src = url;
 }
 
 function handlePhotoSelect(sid, inputEl) {
-  var file = inputEl.files[0];
+  var file = inputEl.files && inputEl.files[0];
   if (!file) return;
-  var reader = new FileReader();
-  reader.onload = function(e) {
-    photoData[sid] = { dataURL: e.target.result, name: file.name };
+  compressImage(file, function(dataURL) {
+    photoData[sid] = { dataURL: dataURL, name: file.name };
     renderPhotoSlots();
-  };
-  reader.readAsDataURL(file);
+  }, function() {
+    // fallback: baca apa adanya (mis. format yang tidak bisa dikompres)
+    var reader = new FileReader();
+    reader.onload = function(e) {
+      photoData[sid] = { dataURL: e.target.result, name: file.name };
+      renderPhotoSlots();
+    };
+    reader.readAsDataURL(file);
+  });
 }
 
 function deletePhoto(sid) {
